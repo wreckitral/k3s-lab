@@ -15,12 +15,15 @@ spec:
           image: ghcr.io/wreckitral/production-backend-go:000e1d6071d8d8a60793bf93f23bb692a413a41a
           ports:
             - containerPort: 8080
+          lifecycle:
+            preStop: # keep serving for a moment while traffic moves to the new pod
+              sleep: {seconds: 5}
           env:
             - name: BLOG_RUNTIME_ENV
               value: production
             - name: BLOG_DB_URL
               valueFrom:
-                secretKeyRef: {name: blog-db-app, key: uri}
+                secretKeyRef: {name: blog-db-pooled, key: uri} # goes through PgBouncer
             - name: BLOG_JWT_SECRET # signs login tokens
               valueFrom:
                 secretKeyRef: {name: blog-jwt, key: secret}

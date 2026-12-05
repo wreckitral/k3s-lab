@@ -1,0 +1,11 @@
+# Opens the app on every node at port 30080, so the load test keeps working
+# while app pods are replaced (a port-forward would break).
+apiVersion: v1
+kind: Service
+metadata:
+  name: blog-loadtest
+spec:
+  type: NodePort
+  selector: {app: blog}
+  ports:
+    - {port: 80, targetPort: 8080, nodePort: 30080}

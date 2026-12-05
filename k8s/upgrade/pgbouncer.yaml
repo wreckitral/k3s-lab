@@ -1,0 +1,38 @@
+# PgBouncer sits between the app and PostgreSQL, so the database behind it
+# can be swapped while app connections stay open.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pgbouncer
+spec:
+  replicas: 1   # one instance, so one PAUSE covers all traffic
+  selector:
+    matchLabels: {app: pgbouncer}
+  template:
+    metadata:
+      labels: {app: pgbouncer}
+    spec:
+      containers:
+        - name: pgbouncer
+          image: ghcr.io/cloudnative-pg/pgbouncer:1.26.1
+          # copy the config to a writable folder so cutover.sh can swap it
+          command: ["sh", "-c", "mkdir -p /tmp/pgb && cp /config/pgbouncer.ini /config/userlist.txt /tmp/pgb/ && exec pgbouncer /tmp/pgb/pgbouncer.ini"]
+          ports:
+            - containerPort: 5432
+          readinessProbe:
+            tcpSocket: {port: 5432}
+            periodSeconds: 5
+          volumeMounts:
+            - {name: config, mountPath: /config, readOnly: true}
+      volumes:
+        - name: config
+          secret: {secretName: pgbouncer-config}   # made by pgbouncer-config.sh, never in Git
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pgbouncer
+spec:
+  selector: {app: pgbouncer}
+  ports:
+    - {port: 5432, targetPort: 5432}
