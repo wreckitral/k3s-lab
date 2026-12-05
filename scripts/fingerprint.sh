@@ -5,7 +5,7 @@
 set -euo pipefail
 export KUBECONFIG=${KUBECONFIG:-$HOME/.kube/k3s-lab.yaml}
 
-kubectl -n blog exec blog-db-1 -c postgres -- psql -d blog -qtA -v ON_ERROR_STOP=1 \
+kubectl -n blog exec ${POD:-blog-db-1} -c postgres -- psql -d blog -qtA -v ON_ERROR_STOP=1 \
   -c "set timezone = 'UTC'" \
   -c "select 'version', current_setting('server_version')" \
   -c "select 'users', count(*), md5(coalesce(string_agg(t::text, ',' order by id), '')) from users t" \

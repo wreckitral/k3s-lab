@@ -1,0 +1,31 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: blog-migrate-18
+  namespace: blog
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      containers:
+      - args:
+        - -path=/migrations
+        - -database=$(DATABASE_URL)
+        - up
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              key: uri
+              name: blog-db-18-app
+        image: migrate/migrate:v4.19.1
+        name: migrate
+        volumeMounts:
+        - mountPath: /migrations
+          name: migrations
+      restartPolicy: OnFailure
+      volumes:
+      - configMap:
+          name: blog-migrations-2cf97876kk
+        name: migrations
+
