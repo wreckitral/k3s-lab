@@ -1,0 +1,22 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: blog-migrate
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrate
+          image: migrate/migrate:v4.19.1
+          args: ["-path=/migrations", "-database=$(DATABASE_URL)", "up"]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: blog-db-app, key: uri} # created by CloudNativePG
+          volumeMounts:
+            - {name: migrations, mountPath: /migrations}
+      volumes:
+        - name: migrations
+          configMap: {name: blog-migrations}

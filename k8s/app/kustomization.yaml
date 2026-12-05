@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: blog
+resources:
+  - deployment.yaml
+  - service.yaml
+  - migrate-job.yaml
+configMapGenerator:
+  - name: blog-migrations
+    files:
+      - migrations/000001_create_user.up.sql
+      - migrations/000001_create_user.down.sql
+      - migrations/000002_create_posts.up.sql
+      - migrations/000002_create_posts.down.sql

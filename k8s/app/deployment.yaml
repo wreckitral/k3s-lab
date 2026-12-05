@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blog
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: blog}
+  template:
+    metadata:
+      labels: {app: blog}
+    spec:
+      containers:
+        - name: blog
+          image: ghcr.io/wreckitral/production-backend-go:000e1d6071d8d8a60793bf93f23bb692a413a41a
+          ports:
+            - containerPort: 8080
+          env:
+            - name: BLOG_RUNTIME_ENV
+              value: production
+            - name: BLOG_DB_URL
+              valueFrom:
+                secretKeyRef: {name: blog-db-app, key: uri}
+            - name: BLOG_JWT_SECRET # signs login tokens
+              valueFrom:
+                secretKeyRef: {name: blog-jwt, key: secret}
+          readinessProbe: # failing, stop sending visitors
+            httpGet: {path: /readyz, port: 8080}
+            periodSeconds: 5
+          livenessProbe: # failing, restart the container
+            httpGet: {path: /healthz, port: 8080}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}

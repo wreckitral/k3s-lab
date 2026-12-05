@@ -1,0 +1,10 @@
+# a Service is one stable address in front of all the blog pods
+apiVersion: v1
+kind: Service
+metadata:
+  name: blog
+spec:
+  selector: {app: blog}
+  ports:
+    - port: 80
+      targetPort: 8080
