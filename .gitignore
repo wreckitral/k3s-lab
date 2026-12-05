@@ -1,0 +1,13 @@
+# secrets
+.k3s-token
+
+# terraform's memory and downloads
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# large generated VM files
+images/
+disks/
+vms/
+cloud-init/

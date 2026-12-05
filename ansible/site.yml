@@ -1,0 +1,6 @@
+# this applies everything in order
+- name: Fix AppArmor first, so containers work properly
+  ansible.builtin.import_playbook: apparmor.yml
+
+- name: Then set up K3s
+  ansible.builtin.import_playbook: k3s.yml

@@ -1,0 +1,28 @@
+# Ubuntu 26.04 + containerd, the default profile blocks signals between processes
+# in a container, which stops PostgreSQL
+# Remove once K3s ships containerd 2.3.8+
+- name: Fix AppArmor on the K3s nodes
+  hosts: k3s
+  become: true
+  tasks:
+    - name: Fixed containerd profile is in place
+      ansible.builtin.copy:
+        src: files/cri-containerd.apparmor.d
+        dest: /etc/apparmor.d/cri-containerd.apparmor.d
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload containerd profile
+
+    - name: Run any waiting handlers now
+      ansible.builtin.meta: flush_handlers
+
+    - name: Profile is loaded
+      ansible.builtin.command: grep '^cri-containerd.apparmor.d ' /sys/kernel/security/apparmor/profiles
+      changed_when: false
+      check_mode: false
+
+  handlers:
+    - name: Reload containerd profile
+      ansible.builtin.command: apparmor_parser -r /etc/apparmor.d/cri-containerd.apparmor.d
+

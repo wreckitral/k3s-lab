@@ -1,0 +1,74 @@
+- name: Set up K3s, one node at a time
+  hosts: k3s
+  serial: 1
+  vars:
+    k3s_version: v1.36.7+k3s1
+    k3s_service: /etc/systemd/system/k3s.service
+    cluster_interface: lan0
+    first_node: node1
+    first_url: "https://{{ hostvars[first_node].ansible_host }}:6443"
+    join_flag: "{{ '--cluster-init' if inventory_hostname == first_node else '--server ' + first_url }}"
+    k3s_token: "{{ lookup('ansible.builtin.file', playbook_dir + '/../.k3s-token') }}"
+  tasks:
+    - name: Look for the K3s service file
+      ansible.builtin.stat:
+        path: "{{ k3s_service }}"
+      register: service_file
+
+    - name: Download the K3s installer
+      ansible.builtin.get_url:
+        url: https://get.k3s.io
+        dest: /root/k3s-install.sh
+        mode: "0700"
+      become: true
+      when: not service_file.stat.exists
+
+    - name: Install K3s
+      ansible.builtin.command: >-
+        /root/k3s-install.sh server {{ join_flag }}
+        --node-ip={{ ansible_host }} --flannel-iface={{ cluster_interface }}
+      environment:
+        INSTALL_K3S_VERSION: "{{ k3s_version }}"
+        K3S_TOKEN: "{{ k3s_token }}"
+      become: true
+      no_log: true
+      ignore_errors: true # K3s retries by itself, the Ready check below decides
+      when: not service_file.stat.exists
+
+    - name: Wait until the cluster says this node is Ready
+      ansible.builtin.command: /usr/local/bin/k3s kubectl get node {{ inventory_hostname }} --no-headers
+      delegate_to: "{{ first_node }}"
+      become: true
+      register: node_status
+      until: node_status.rc == 0 and node_status.stdout.split()[1] == 'Ready'
+      retries: 60
+      delay: 10
+      changed_when: false
+
+- name: Copy the admin kubeconfig to this machine
+  hosts: node1
+  vars:
+    kubeconfig: "{{ lookup('env', 'HOME') }}/.kube/k3s-lab.yaml"
+  tasks:
+    - name: Read the kubeconfig from node1
+      ansible.builtin.slurp:
+        src: /etc/rancher/k3s/k3s.yaml
+      become: true
+      register: remote_kubeconfig
+      no_log: true
+
+    - name: Make sure the .kube folder exists here
+      ansible.builtin.file:
+        path: "{{ kubeconfig | dirname }}"
+        state: directory
+        mode: "0700"
+      delegate_to: localhost
+
+    - name: Save it here, pointing at node1
+      ansible.builtin.copy:
+        content: "{{ remote_kubeconfig.content | b64decode | replace('127.0.0.1', ansible_host) }}"
+        dest: "{{ kubeconfig }}"
+        mode: "0600"
+      delegate_to: localhost
+      no_log: true
+
