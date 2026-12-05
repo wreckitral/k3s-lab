@@ -1,0 +1,11 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Subscription
+metadata:
+  name: blog-sub
+spec:
+  cluster:
+    name: blog-db-18
+  dbname: blog
+  name: blog_sub
+  externalClusterName: blog-db-16
+  publicationName: blog_pub

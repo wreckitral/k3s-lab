@@ -1,0 +1,13 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Publication
+metadata:
+  name: blog-pub
+spec:
+  cluster:
+    name: blog-db
+  dbname: blog
+  name: blog_pub
+  target:
+    objects:
+      - table: {schema: public, name: users}
+      - table: {schema: public, name: posts}
